@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050816;
+  --foreground: #f3f8ff;
+  --muted: #91a4c3;
+  --panel: rgba(10, 18, 36, 0.68);
+  --panel-strong: rgba(8, 14, 30, 0.9);
+  --border: rgba(151, 181, 255, 0.14);
+  --cyan: #74e7ff;
+  --violet: #9b7cff;
+  --pink: #d86dff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--foreground);
+  background:
+    radial-gradient(circle at 15% 20%, rgba(116, 231, 255, 0.18), transparent 0 28%),
+    radial-gradient(circle at 82% 18%, rgba(155, 124, 255, 0.18), transparent 0 24%),
+    radial-gradient(circle at 50% 75%, rgba(216, 109, 255, 0.08), transparent 0 26%),
+    linear-gradient(180deg, #030610 0%, #07101f 34%, #040916 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at center, black 55%, transparent 100%);
+  opacity: 0.26;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(116, 231, 255, 0.02), transparent 30%, transparent 70%, rgba(155, 124, 255, 0.03));
+}
+
+::selection {
+  background: rgba(116, 231, 255, 0.24);
+  color: white;
+}
+
