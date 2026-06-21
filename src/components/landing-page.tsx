@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { ChevronRight, Globe2, LockKeyhole, ShieldCheck, Smartphone, WalletCards, Zap } from 'lucide-react'
+import { ChevronRight, Globe2, LockKeyhole, ShieldCheck, Smartphone, WalletCards } from 'lucide-react'
 import { GlassCard } from '@/components/ui/glass-card'
 
 const advantages = [
@@ -53,6 +53,7 @@ const plans = [
     price: '1365',
     suffix: '/мес.',
     note: 'Долгий доступ без лишних продлений и пауз.',
+    badge: 'Экономия 9%',
   },
 ]
 
@@ -87,67 +88,16 @@ const faqs = [
 export function LandingPage() {
   return (
     <main className="pb-20 pt-28 sm:pt-32">
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:gap-12">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-8">
-            <div className="space-y-5">
-              <p className="text-sm font-medium tracking-[0.08em] text-cyan-200/82">Быстрый доступ, стабильное соединение, понятное подключение.</p>
-              <h1 className="max-w-4xl text-5xl font-semibold leading-[0.94] tracking-[-0.04em] text-white sm:text-6xl lg:text-[5.5rem]">
-                Очень быстрый VPN для тех, кому важны безопасность, надёжность и комфорт каждый день.
-              </h1>
-              <p className="max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                sosavshii vpn помогает быстро получить приватное подключение без лишней рутины: вход, выбор тарифа, ссылка подписки и готовое подключение в одном аккуратном потоке.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:translate-y-[-1px]"
-              >
-                Начать
-              </Link>
-              <a
-                href="#pricing"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] px-6 py-3 text-sm font-medium text-white transition hover:bg-white/[0.08]"
-              >
-                Смотреть тарифы
-              </a>
-            </div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.08 }}>
-            <GlassCard className="p-3 sm:p-4">
-              <div className="grid gap-3 rounded-[24px] border border-white/10 bg-[rgba(6,11,24,0.88)] p-5 sm:grid-cols-[1.1fr_0.9fr] sm:p-6">
-                <div className="rounded-[20px] border border-white/10 bg-[rgba(255,255,255,0.03)] p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-slate-300">Статус сервиса</span>
-                    <span className="inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
-                      Online
-                    </span>
-                  </div>
-                  <div className="mt-8 text-4xl font-semibold tracking-[-0.04em] text-white">Быстро, безопасно, надёжно.</div>
-                  <p className="mt-4 max-w-md text-sm leading-7 text-slate-400">
-                    Доступ оформляется в личном кабинете за пару шагов. После покупки пользователь получает готовую ссылку подписки и может подключиться в рекомендованном приложении.
-                  </p>
-                </div>
-
-                <div className="grid gap-3">
-                  {[
-                    ['Моментальная выдача', 'Ссылка подписки появляется сразу после оформления.'],
-                    ['Подключение без хаоса', 'Один кабинет, одна кнопка, один понятный сценарий.'],
-                    ['Современный стек', 'VLESS Reality и готовая схема подключения.'],
-                  ].map(([title, text]) => (
-                    <div key={title} className="rounded-[20px] border border-white/10 bg-white/[0.03] p-4">
-                      <div className="text-base font-semibold text-white">{title}</div>
-                      <p className="mt-2 text-sm leading-6 text-slate-400">{text}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </GlassCard>
-          </motion.div>
-        </div>
+      <section className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-6">
+          <p className="text-sm font-medium tracking-[0.08em] text-cyan-200/82">Быстрый доступ, стабильное соединение, понятное подключение.</p>
+          <h1 className="mx-auto max-w-4xl text-5xl font-semibold leading-[0.94] tracking-[-0.04em] text-white sm:text-6xl lg:text-[5.5rem]">
+            Очень быстрый VPN для тех, кому важны безопасность, надёжность и комфорт каждый день.
+          </h1>
+          <p className="mx-auto max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+            sosavshii vpn помогает быстро получить приватное подключение без лишней рутины: вход, выбор тарифа, ссылка подписки и готовое подключение в одном аккуратном потоке.
+          </p>
+        </motion.div>
       </section>
 
       <section id="benefits" className="mx-auto mt-24 max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -160,7 +110,7 @@ export function LandingPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-2">
             {advantages.map((item, index) => {
               const Icon = item.icon
               return (
@@ -170,16 +120,15 @@ export function LandingPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.45, delay: index * 0.05 }}
-                  className={index === 0 ? 'sm:col-span-2 xl:col-span-2' : ''}
                 >
-                  <GlassCard className="h-full p-5 sm:p-6">
-                    <div className="flex items-start gap-4">
+                  <GlassCard className="h-full min-h-[188px] p-5 sm:p-6">
+                    <div className="flex h-full items-start gap-4">
                       <div className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-cyan-200">
                         <Icon size={18} />
                       </div>
-                      <div>
-                        <h3 className="text-xl font-semibold text-white">{item.title}</h3>
-                        <p className="mt-3 text-sm leading-7 text-slate-400">{item.text}</p>
+                      <div className="min-w-0">
+                        <h3 className="text-xl font-semibold leading-7 text-white [overflow-wrap:anywhere]">{item.title}</h3>
+                        <p className="mt-3 text-sm leading-7 text-slate-400 [overflow-wrap:anywhere]">{item.text}</p>
                       </div>
                     </div>
                   </GlassCard>

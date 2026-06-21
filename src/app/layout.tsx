@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth'
+import { LogoutButton } from '@/components/logout-button'
 
 export const metadata: Metadata = {
   title: 'sosavshii vpn',
@@ -30,12 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
                 <div className="flex items-center gap-2 sm:gap-3">
                   {session ? (
-                    <Link
-                      href="/dashboard"
-                      className="inline-flex min-h-11 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-300/20"
-                    >
-                      Личный кабинет
-                    </Link>
+                    <LogoutButton />
                   ) : (
                     <>
                       <Link

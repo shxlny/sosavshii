@@ -1,10 +1,9 @@
 "use client"
 
 import { motion } from 'framer-motion'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { Copy, Download, LogOut, Monitor, Smartphone } from 'lucide-react'
+import { Copy, Download, Home, Monitor, Smartphone, Star } from 'lucide-react'
 import { GlassCard } from '@/components/ui/glass-card'
 
 type Subscription = {
@@ -21,53 +20,71 @@ const platforms = [
   {
     id: 'ios',
     title: 'iOS',
-    appName: 'Happ',
-    downloadUrl: 'https://apps.apple.com/',
+    appName: 'Happ (US)',
+    downloadUrl: 'https://apps.apple.com/us/app/happ-proxy-utility/id6504287215',
+  },
+  {
+    id: 'ios-ru',
+    title: 'iOS RU',
+    appName: 'Happ (RU)',
+    downloadUrl: 'https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973',
   },
   {
     id: 'android',
     title: 'Android',
     appName: 'Happ',
-    downloadUrl: 'https://play.google.com/store',
-  },
-  {
-    id: 'mac',
-    title: 'macOS',
-    appName: 'Happ',
-    downloadUrl: 'https://hiddify.com/',
+    downloadUrl: 'https://play.google.com/store/apps/details?id=com.happproxy',
   },
   {
     id: 'windows',
     title: 'Windows',
     appName: 'Happ',
-    downloadUrl: 'https://hiddify.com/',
+    downloadUrl: 'https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x64.exe',
+  },
+  {
+    id: 'mac',
+    title: 'macOS',
+    appName: 'Happ',
+    downloadUrl: 'https://github.com/Happ-proxy/happ-desktop/releases/latest/download/Happ.macOS.universal.dmg',
   },
 ] as const
 
-export function DashboardClient({ email, subscription }: { email: string; subscription: Subscription }) {
+const plans = [
+  { label: '1 месяц', price: '250 ₽', value: 'Pro 30 дней' },
+  { label: '3 месяца', price: '720 ₽', value: 'Pro 90 дней' },
+  { label: '6 месяцев', price: '1365 ₽', value: 'Pro 180 дней' },
+]
+
+export function DashboardClient({ subscription }: { email: string; subscription: Subscription }) {
   const router = useRouter()
+  const [tab, setTab] = useState<'home' | 'premium'>('home')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [platformOpen, setPlatformOpen] = useState(false)
   const [selectedPlatform, setSelectedPlatform] = useState<(typeof platforms)[number] | null>(null)
+  const [planOpen, setPlanOpen] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState<(typeof plans)[number] | null>(null)
 
   const active = subscription?.status === 'ACTIVE' && Boolean(subscription?.vpnKey)
 
-  const statusText = useMemo(() => {
-    if (active) return 'Подписка активна'
-    if (subscription?.status === 'EXPIRED') return 'Подписка истекла'
-    if (subscription?.status === 'PENDING') return 'Ожидает активации'
-    return 'Подписка не подключена'
-  }, [active, subscription?.status])
+  const daysLeft = useMemo(() => {
+    if (!active || !subscription?.expiresAt) return null
+    const diff = new Date(subscription.expiresAt).getTime() - Date.now()
+    return Math.max(0, Math.ceil(diff / 86400000))
+  }, [active, subscription])
 
-  const handlePurchase = async () => {
+  const expiryDate = subscription?.expiresAt
+    ? new Date(subscription.expiresAt).toLocaleDateString('ru-RU')
+    : null
+
+  const handlePurchase = async (plan: (typeof plans)[number]) => {
     setLoading(true)
     setMessage('')
 
     const response = await fetch('/api/purchase', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: 'Pro 30 дней' }),
+      body: JSON.stringify({ plan: plan.value }),
     })
 
     const data = await response.json()
@@ -78,19 +95,18 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
       return
     }
 
-    setMessage('Подписка оформлена. Откройте подключение ещё раз.')
+    setPlanOpen(false)
+    setSelectedPlan(null)
+    setMessage('Подписка оформлена')
     router.refresh()
   }
 
   const handleConnect = () => {
     setMessage('')
     if (!active) {
-      const premium = document.getElementById('premium')
-      premium?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      setMessage('Сначала нужно оформить подписку.')
+      setTab('premium')
       return
     }
-
     setPlatformOpen(true)
   }
 
@@ -100,113 +116,157 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
     setMessage('Ссылка подписки скопирована')
   }
 
-  const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    router.push('/')
-    router.refresh()
-  }
+  const tabBtn = (isActive: boolean) =>
+    'flex flex-1 flex-col items-center gap-1 py-4 text-xs font-medium transition ' +
+    (isActive ? 'text-cyan-300' : 'text-slate-400 hover:text-white')
+
+  const planCardBtn = (isSelected: boolean) =>
+    'rounded-[18px] border p-4 text-left transition ' +
+    (isSelected ? 'border-cyan-300/24 bg-cyan-300/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]')
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 pb-12 pt-28 sm:px-6 lg:px-8">
-      <div className="w-full max-w-5xl">
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
-          <GlassCard className="p-6 sm:p-8 lg:p-10">
-            <div className="flex flex-col gap-10">
-              <div className="flex justify-end">
+    <main className="flex min-h-screen flex-col">
+      <div className="flex flex-1 items-center justify-center px-4 pb-28 pt-20 sm:px-6">
+        <div className="w-full max-w-md">
+          <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
+            {tab === 'home' && (
+              <GlassCard className="p-8">
+                <div className="flex flex-col items-center gap-8 text-center">
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/10 text-xl font-semibold uppercase tracking-[0.18em] text-cyan-100">
+                      sv
+                    </div>
+                    <div className="text-3xl font-semibold tracking-[-0.04em] text-white">sosavshii vpn</div>
+                  </div>
+                  <button
+                    onClick={handleConnect}
+                    className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-8 py-4 text-base font-semibold text-slate-950 transition hover:translate-y-[-1px]"
+                  >
+                    Подключиться
+                  </button>
+                  {message ? <p className="text-sm text-cyan-100">{message}</p> : null}
+                </div>
+              </GlassCard>
+            )}
+
+            {tab === 'premium' && (
+              <GlassCard className="p-8">
+                <div className="flex flex-col gap-6">
+                  <div className="text-2xl font-semibold tracking-[-0.03em] text-white">Премиум</div>
+
+                  {active ? (
+                    <>
+                      <div className="rounded-[18px] border border-emerald-400/20 bg-emerald-400/[0.06] p-5">
+                        <span className="inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                          Активна
+                        </span>
+                        {daysLeft !== null ? (
+                          <div className="mt-4 text-4xl font-semibold tracking-[-0.04em] text-white">{daysLeft} дн.</div>
+                        ) : null}
+                        <div className="mt-2 text-sm leading-7 text-slate-300">До окончания подписки</div>
+                        <div className="text-sm text-slate-400">Дата окончания: {expiryDate}</div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setPlanOpen(true)
+                          setMessage('')
+                        }}
+                        className="inline-flex min-h-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:translate-y-[-1px]"
+                      >
+                        Продлить подписку
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5">
+                        <span className="inline-flex rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-xs font-medium text-slate-300">
+                          Неактивна
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setPlanOpen(true)
+                          setMessage('')
+                        }}
+                        className="inline-flex min-h-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:translate-y-[-1px]"
+                      >
+                        Купить подписку
+                      </button>
+                    </>
+                  )}
+
+                  {message ? <p className="text-sm text-cyan-100">{message}</p> : null}
+                </div>
+              </GlassCard>
+            )}
+          </motion.div>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[rgba(4,8,20,0.92)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-md">
+          <button
+            onClick={() => {
+              setTab('home')
+              setMessage('')
+            }}
+            className={tabBtn(tab === 'home')}
+          >
+            <Home size={20} />
+            Главная
+          </button>
+          <button
+            onClick={() => {
+              setTab('premium')
+              setMessage('')
+            }}
+            className={tabBtn(tab === 'premium')}
+          >
+            <Star size={20} />
+            Премиум
+          </button>
+        </div>
+      </div>
+
+      {planOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(2,6,18,0.78)] px-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm">
+            <GlassCard className="p-6">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-xl font-semibold text-white">Выберите тариф</h2>
                 <button
-                  onClick={logout}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-sm font-medium text-white transition hover:bg-white/[0.08]"
+                  onClick={() => {
+                    setPlanOpen(false)
+                    setSelectedPlan(null)
+                  }}
+                  className="inline-flex min-h-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white/[0.08]"
                 >
-                  <LogOut size={16} /> Выйти
+                  Закрыть
                 </button>
               </div>
-
-              <div className="flex flex-col items-center text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/10 text-xl font-semibold uppercase tracking-[0.18em] text-cyan-100">
-                  sv
-                </div>
-                <div className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">sosavshii vpn</div>
-                <p className="mt-4 max-w-2xl text-base leading-8 text-slate-400">
-                  Личный кабинет для быстрого подключения. Оформите подписку и получите готовую ссылку для импорта в приложение.
-                </p>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-3">
-                <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5">
-                  <div className="text-sm text-slate-400">Аккаунт</div>
-                  <div className="mt-3 break-all text-lg font-semibold text-white">{email}</div>
-                </div>
-                <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5">
-                  <div className="text-sm text-slate-400">Статус</div>
-                  <div className="mt-3 text-lg font-semibold text-white">{statusText}</div>
-                </div>
-                <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5">
-                  <div className="text-sm text-slate-400">Срок действия</div>
-                  <div className="mt-3 text-lg font-semibold text-white">
-                    {subscription?.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString('ru-RU') : 'Не активирован'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-4 text-center">
-                <button
-                  onClick={handleConnect}
-                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-8 py-4 text-base font-semibold text-slate-950 transition hover:translate-y-[-1px]"
-                >
-                  Подключиться
-                </button>
-                <p className="max-w-xl text-sm leading-7 text-slate-400">
-                  Если подписка активна, откроется выбор платформы и ссылка на рекомендуемое приложение. Если подписки нет, система переведёт Вас к покупке.
-                </p>
-                {message ? <p className="text-sm text-cyan-100">{message}</p> : null}
-              </div>
-            </div>
-          </GlassCard>
-        </motion.div>
-
-        <section id="premium" className="mt-6">
-          <GlassCard className="p-6 sm:p-8">
-            <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-              <div>
-                <p className="text-sm font-medium tracking-[0.08em] text-cyan-200/82">Премиум доступ</p>
-                <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">Оформите подписку и подключитесь без ручной настройки</h2>
-                <p className="mt-4 max-w-xl text-base leading-8 text-slate-400">
-                  После покупки в кабинете сразу появится ссылка подписки. Её можно открыть в приложении и подключиться за пару нажатий.
-                </p>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                {[
-                  { label: '1 месяц', price: '250 ₽' },
-                  { label: '3 месяца', price: '720 ₽' },
-                  { label: '6 месяцев', price: '1365 ₽' },
-                ].map((plan) => (
-                  <div key={plan.label} className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5 text-center">
-                    <div className="text-sm text-slate-400">{plan.label}</div>
-                    <div className="mt-3 text-2xl font-semibold text-white">{plan.price}</div>
-                  </div>
+              <div className="mt-6 flex flex-col gap-3">
+                {plans.map((plan) => (
+                  <button
+                    key={plan.value}
+                    onClick={() => setSelectedPlan(plan)}
+                    className={planCardBtn(selectedPlan?.value === plan.value)}
+                  >
+                    <div className="text-base font-semibold text-white">{plan.label}</div>
+                    <div className="mt-1 text-sm text-slate-400">{plan.price}</div>
+                  </button>
                 ))}
               </div>
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
-                onClick={handlePurchase}
-                disabled={loading}
-                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:translate-y-[-1px] disabled:opacity-60"
+                onClick={() => (selectedPlan ? handlePurchase(selectedPlan) : null)}
+                disabled={!selectedPlan || loading}
+                className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#8af0ff,#6cb8ff)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:translate-y-[-1px] disabled:opacity-40"
               >
-                {loading ? 'Оформление подписки...' : 'Купить подписку'}
+                {loading ? 'Оформление...' : 'Оплатить'}
               </button>
-              <Link
-                href="/"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] px-6 py-3 text-sm font-medium text-white transition hover:bg-white/[0.08]"
-              >
-                Вернуться на главную
-              </Link>
-            </div>
-          </GlassCard>
-        </section>
-      </div>
+            </GlassCard>
+          </div>
+        </div>
+      ) : null}
 
       {platformOpen ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(2,6,18,0.78)] px-4 backdrop-blur-sm">
@@ -216,7 +276,7 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
                 <div>
                   <h2 className="text-2xl font-semibold text-white">Выберите платформу</h2>
                   <p className="mt-3 max-w-xl text-sm leading-7 text-slate-400">
-                    Мы рекомендуем Happ как стартовое приложение. Выберите платформу, скачайте приложение из официального источника и импортируйте ссылку подписки.
+                    Выберите платформу, скачайте приложение и импортируйте ссылку подписки.
                   </p>
                 </div>
                 <button
@@ -230,35 +290,34 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
                 </button>
               </div>
 
-              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {platforms.map((platform) => {
-                  const activeCard = selectedPlatform?.id === platform.id
-                  return (
-                    <button
-                      key={platform.id}
-                      onClick={() => setSelectedPlatform(platform)}
-                      className={activeCard
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                {platforms.map((platform) => (
+                  <button
+                    key={platform.id}
+                    onClick={() => setSelectedPlatform(platform)}
+                    className={
+                      selectedPlatform?.id === platform.id
                         ? 'rounded-[18px] border border-cyan-300/24 bg-cyan-300/10 p-5 text-left transition'
-                        : 'rounded-[18px] border border-white/10 bg-white/[0.03] p-5 text-left transition hover:bg-white/[0.06]'}
-                    >
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-cyan-100">
-                        {platform.id === 'mac' || platform.id === 'windows' ? <Monitor size={18} /> : <Smartphone size={18} />}
-                      </div>
-                      <div className="mt-4 text-lg font-semibold text-white">{platform.title}</div>
-                      <div className="mt-2 text-sm text-slate-400">Рекомендуем {platform.appName}</div>
-                    </button>
-                  )
-                })}
+                        : 'rounded-[18px] border border-white/10 bg-white/[0.03] p-5 text-left transition hover:bg-white/[0.06]'
+                    }
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-cyan-100">
+                      {platform.id === 'mac' || platform.id === 'windows' ? <Monitor size={18} /> : <Smartphone size={18} />}
+                    </div>
+                    <div className="mt-4 text-lg font-semibold text-white">{platform.title}</div>
+                    <div className="mt-2 text-sm text-slate-400">Рекомендуем {platform.appName}</div>
+                  </button>
+                ))}
               </div>
 
               {selectedPlatform ? (
-                <div className="mt-8 grid gap-4 lg:grid-cols-[0.86fr_1.14fr]">
+                <div className="mt-8 grid gap-4 lg:grid-cols-2">
                   <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-5">
                     <div className="text-sm text-slate-400">Рекомендуемое приложение</div>
-                    <div className="mt-3 text-2xl font-semibold text-white">{selectedPlatform.appName} для {selectedPlatform.title}</div>
-                    <p className="mt-3 text-sm leading-7 text-slate-400">
-                      Скачайте приложение из официального источника, затем импортируйте туда ссылку подписки из кабинета.
-                    </p>
+                    <div className="mt-3 text-2xl font-semibold text-white">
+                      {selectedPlatform.appName} для {selectedPlatform.title}
+                    </div>
+                    <p className="mt-3 text-sm leading-7 text-slate-400">Скачайте приложение и импортируйте ссылку подписки.</p>
                     <a
                       href={selectedPlatform.downloadUrl}
                       target="_blank"
@@ -273,7 +332,7 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <div className="text-sm text-slate-400">Ссылка подписки</div>
-                        <div className="mt-2 text-lg font-semibold text-white">Импортируйте её в приложение</div>
+                        <div className="mt-2 text-lg font-semibold text-white">Импортируйте в приложение</div>
                       </div>
                       <button
                         onClick={copySubscription}
@@ -283,7 +342,9 @@ export function DashboardClient({ email, subscription }: { email: string; subscr
                       </button>
                     </div>
                     <div className="mt-5 overflow-hidden rounded-[16px] border border-white/10 bg-black/20">
-                      <pre className="overflow-x-auto p-4 text-xs leading-6 text-cyan-100 sm:text-sm">{subscription?.vpnKey ?? 'Ссылка подписки появится после покупки.'}</pre>
+                      <pre className="overflow-x-auto p-4 text-xs leading-6 text-cyan-100 sm:text-sm">
+                        {subscription?.vpnKey ?? 'Ссылка появится после покупки.'}
+                      </pre>
                     </div>
                   </div>
                 </div>
